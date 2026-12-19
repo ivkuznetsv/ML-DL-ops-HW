@@ -16,5 +16,18 @@ services:
     volumes:
       - models:/app/models
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "8000:8000"
+    volumes:
+      # тот же volume, что у train, api только читает модель
+      - models:/app/models:ro
+    depends_on:
+      train:
+        condition: service_completed_successfully
+
 volumes:
   models:
