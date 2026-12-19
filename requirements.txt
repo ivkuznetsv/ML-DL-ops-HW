@@ -1,8 +1,7 @@
-boto3==1.45.5
-pandas==3.1.2
-numpy==2.5.5
-scikit-learn==1.10.0
+# зависимости для обучения (они же ставятся в docker образ)
+-r requirements-train.txt
+
+# для ноутбуков
 matplotlib==3.11.2
 seaborn==0.13.2
-python-dotenv==1.2.4
 jupyter==1.1.1

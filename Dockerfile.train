@@ -1,0 +1,18 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+# сначала только зависимости, чтобы слой кэшировался при изменениях в коде
+COPY requirements-train.txt .
+RUN pip install --no-cache-dir -r requirements-train.txt
+
+COPY src/ src/
+
+# сюда подключается volume, в него сохраняется model.pkl
+ENV MODEL_PATH=/app/models/model.pkl
+RUN mkdir -p /app/models
+
+CMD ["python", "-m", "src.train"]
