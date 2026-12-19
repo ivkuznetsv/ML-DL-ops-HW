@@ -41,7 +41,8 @@
 ```
 .
 ├── notebooks/
-│   └── 01_training.ipynb   # чтение из S3, EDA, обучение и метрики (часть 2)
+│   ├── 01_training.ipynb   # чтение из S3, EDA, обучение и метрики (часть 2)
+│   └── 02_pipeline.ipynb   # sklearn Pipeline, сохранение и загрузка model.pkl (часть 3)
 ├── src/                    # скрипт обучения для Docker (часть 4)
 ├── api/                    # FastAPI сервис с POST /predict (часть 5)
 ├── models/                 # сюда сохраняется model.pkl, в гит не попадает
@@ -94,13 +95,25 @@ jupyter notebook
 
 ```bash
 jupyter nbconvert --to notebook --execute --inplace notebooks/01_training.ipynb
+jupyter nbconvert --to notebook --execute --inplace notebooks/02_pipeline.ipynb
+```
+
+`02_pipeline.ipynb` сохраняет обученный Pipeline в `models/model.pkl`. Внутри пайплайна вся предобработка (`ColumnTransformer`) и модель, так что для предсказания достаточно загрузить файл и вызвать `predict` на таблице с исходными колонками:
+
+```python
+import pickle
+
+with open("models/model.pkl", "rb") as f:
+    model = pickle.load(f)
+
+model.predict(X)  # X - DataFrame с колонками как в train.csv, без price
 ```
 
 Запуск через Docker Compose и пример запроса к API добавлю после частей 4 и 5.
 
 ## Результаты
 
-Пока лучшая модель из `01_training.ipynb` - HistGradientBoostingRegressor, обученный на `log1p(price)`. На тестовой выборке (20%):
+Лучшая модель из `01_training.ipynb` - HistGradientBoostingRegressor, обученный на `log1p(price)`, она и сохраняется в `model.pkl`. На тестовой выборке (20%):
 
 | модель | MAE | RMSE | R2 |
 |---|---|---|---|
