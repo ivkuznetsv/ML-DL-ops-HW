@@ -1,0 +1,19 @@
+# секреты в образ попадать не должны
+.env
+*.env
+
+.git
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+
+notebooks/
+models/
+data/
+mlruns/
+.DS_Store
+.idea/
+.vscode/

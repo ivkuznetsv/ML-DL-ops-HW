@@ -1,0 +1,20 @@
+services:
+  train:
+    build:
+      context: .
+      dockerfile: Dockerfile.train
+    # значения берутся из окружения или из файла .env рядом с compose.yaml,
+    # сами ключи здесь не пишем
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is not set, see README}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is not set, see README}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-ru-central1}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-https://storage.yandexcloud.net}
+      S3_BUCKET: ${S3_BUCKET:-mlops26-course-bucket}
+      S3_KEY: ${S3_KEY:-prepared/train.csv}
+      S3_URI: ${S3_URI:-}
+    volumes:
+      - models:/app/models
+
+volumes:
+  models:
