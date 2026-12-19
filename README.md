@@ -43,16 +43,21 @@
 ├── notebooks/
 │   ├── 01_training.ipynb   # чтение из S3, EDA, обучение и метрики (часть 2)
 │   └── 02_pipeline.ipynb   # sklearn Pipeline, сохранение и загрузка model.pkl (часть 3)
-├── src/                    # скрипт обучения для Docker (часть 4)
+├── src/
+│   ├── data.py             # чтение csv из S3 через boto3, очистка, X/y
+│   ├── model.py            # сборка Pipeline, метрики, save/load model.pkl
+│   └── train.py            # скрипт обучения, его запускает Docker (часть 4)
 ├── api/                    # FastAPI сервис с POST /predict (часть 5)
 ├── models/                 # сюда сохраняется model.pkl, в гит не попадает
-├── requirements.txt
+├── Dockerfile.train        # образ для обучения
+├── compose.yaml            # сервис train и volume для модели
+├── requirements.txt        # всё для локальной работы (ноутбуки + обучение)
+├── requirements-train.txt  # только то, что нужно для обучения, ставится в образ
 ├── .env.example            # шаблон переменных окружения
+├── .dockerignore
 ├── .gitignore
 └── README.md
 ```
-
-Папки появляются по мере выполнения частей ДЗ.
 
 ## Настройка S3
 
@@ -64,6 +69,7 @@
 - `S3_ENDPOINT_URL` - адрес хранилища, `https://storage.yandexcloud.net`
 - `S3_BUCKET` - имя бакета
 - `S3_KEY` - путь к файлу в бакете
+- `S3_URI` - необязательно, можно указать файл целиком как `s3://bucket/key`, тогда `S3_BUCKET` и `S3_KEY` не используются (только для `src/train.py`)
 
 Проще всего скопировать шаблон в `.env` и вписать туда ключи. Файл `.env` добавлен в `.gitignore`, так что в гит он не уйдёт.
 
@@ -109,7 +115,31 @@ with open("models/model.pkl", "rb") as f:
 model.predict(X)  # X - DataFrame с колонками как в train.csv, без price
 ```
 
-Запуск через Docker Compose и пример запроса к API добавлю после частей 4 и 5.
+### Обучение скриптом
+
+То же самое, что в ноутбуках, но одной командой: чтение из S3, очистка, обучение Pipeline, метрики на тесте и сохранение в `models/model.pkl`.
+
+```bash
+python -m src.train
+```
+
+### Обучение в Docker
+
+Нужен Docker с Compose v2. Ключи передаются через `.env` (или через `export` в терминале): compose сам подставляет их в переменные окружения контейнера. В `compose.yaml` и в образе ключей нет, `.env` исключён через `.dockerignore`.
+
+```bash
+cp .env.example .env   # и вписать ключи
+docker compose up --build train
+```
+
+Контейнер читает данные из S3, обучает модель, пишет метрики в лог, сохраняет `model.pkl` в volume `models` (подключён в `/app/models`) и завершается с кодом 0. Проверить статус и что модель на месте:
+
+```bash
+docker compose ps -a
+docker compose run --rm train ls -la /app/models
+```
+
+Пример запроса к API добавлю в части 5.
 
 ## Результаты
 
