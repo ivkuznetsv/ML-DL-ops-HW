@@ -1,0 +1,35 @@
+# окружения
+.venv/
+venv/
+env/
+.python-version
+
+# секреты (ключи S3 и т.п.)
+.env
+*.env
+!.env.example
+.aws/
+
+# кэш python и jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# данные и модели, их не храним в гите
+data/
+*.pkl
+mlruns/
+mlartifacts/
+
+# временные файлы
+*.log
+*.tmp
+tmp/
+.DS_Store
+
+# ide
+.idea/
+.vscode/
