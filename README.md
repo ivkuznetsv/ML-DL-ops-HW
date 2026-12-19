@@ -40,12 +40,13 @@
 
 ```
 .
-├── notebooks/          # 01_training.ipynb, 02_pipeline.ipynb (части 2-3)
-├── src/                # скрипт обучения для Docker (часть 4)
-├── api/                # FastAPI сервис с POST /predict (часть 5)
-├── models/             # сюда сохраняется model.pkl, в гит не попадает
+├── notebooks/
+│   └── 01_training.ipynb   # чтение из S3, EDA, обучение и метрики (часть 2)
+├── src/                    # скрипт обучения для Docker (часть 4)
+├── api/                    # FastAPI сервис с POST /predict (часть 5)
+├── models/                 # сюда сохраняется model.pkl, в гит не попадает
 ├── requirements.txt
-├── .env.example        # шаблон переменных окружения
+├── .env.example            # шаблон переменных окружения
 ├── .gitignore
 └── README.md
 ```
@@ -89,4 +90,21 @@ pip install -r requirements.txt
 jupyter notebook
 ```
 
+Ноутбуки в `notebooks/` запускаются по порядку сверху вниз (Kernel -> Restart & Run All), перед этим должен быть заполнен `.env` или экспортированы переменные из раздела про S3. Можно прогнать и без интерфейса:
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace notebooks/01_training.ipynb
+```
+
 Запуск через Docker Compose и пример запроса к API добавлю после частей 4 и 5.
+
+## Результаты
+
+Пока лучшая модель из `01_training.ipynb` - HistGradientBoostingRegressor, обученный на `log1p(price)`. На тестовой выборке (20%):
+
+| модель | MAE | RMSE | R2 |
+|---|---|---|---|
+| baseline (медиана) | 114.4 | 173.0 | -0.08 |
+| Ridge | 67.9 | 110.1 | 0.56 |
+| RandomForest | 62.9 | 101.7 | 0.63 |
+| HistGradientBoosting | 61.0 | 98.9 | 0.65 |
