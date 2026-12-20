@@ -1,5 +1,7 @@
 # Прогноз цены жилья Airbnb в Лондоне
 
+[![tests](https://github.com/ivkuznetsv/ML-DL-ops-HW/actions/workflows/tests.yml/badge.svg)](https://github.com/ivkuznetsv/ML-DL-ops-HW/actions/workflows/tests.yml)
+
 Проект по курсу ML/DL Ops. Обучаю модель, которая предсказывает цену аренды за ночь по параметрам объявления на Airbnb, потом заворачиваю её в sklearn Pipeline и запускаю обучение и API в Docker. Эксперименты с параметрами модели записываются в MLflow.
 
 ## Задача
@@ -56,6 +58,9 @@
 │   ├── test_model.py       # преобразования, число предсказаний, save/load model.pkl
 │   ├── test_train.py       # src/train.py целиком, чтение из S3 подменено
 │   └── test_api.py         # POST /predict и /health через FastAPI TestClient
+├── .github/
+│   └── workflows/
+│       └── tests.yml       # CI: pytest на каждый push и pull request (ДЗ2, часть 3)
 ├── models/                 # сюда сохраняется model.pkl, в гит не попадает
 ├── mlflow.db, mlartifacts/ # локальные запуски MLflow, появляются после 03_mlflow, в гит не попадают
 ├── Dockerfile.train        # образ для обучения
@@ -245,6 +250,15 @@ pytest
 pip install -r requirements-test.txt
 pytest -v
 ```
+
+### CI (GitHub Actions)
+
+Тесты автоматически запускаются в GitHub Actions на каждый push в любую ветку и на каждый pull request в `main`. Workflow лежит в `.github/workflows/tests.yml`. Он забирает код репозитория, а дальше:
+1. ставит Python 3.12 (с кэшем pip, чтобы зависимости не скачивались каждый раз заново)
+2. ставит зависимости из `requirements-test.txt`
+3. запускает `pytest -v`
+
+Секреты, Docker, MLflow и данные из S3 в CI не нужны, поэтому в настройках репозитория ничего добавлять не надо. Результаты запусков видны во вкладке Actions: https://github.com/ivkuznetsv/ML-DL-ops-HW/actions/workflows/tests.yml, а значок вверху README показывает статус последнего запуска.
 
 ## Результаты
 
