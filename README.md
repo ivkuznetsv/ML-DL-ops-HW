@@ -1,6 +1,6 @@
 # Прогноз цены жилья Airbnb в Лондоне
 
-Проект по курсу ML/DL Ops. Обучаю модель, которая предсказывает цену аренды за ночь по параметрам объявления на Airbnb, потом заворачиваю её в sklearn Pipeline и запускаю обучение и API в Docker.
+Проект по курсу ML/DL Ops. Обучаю модель, которая предсказывает цену аренды за ночь по параметрам объявления на Airbnb, потом заворачиваю её в sklearn Pipeline и запускаю обучение и API в Docker. Эксперименты с параметрами модели записываются в MLflow.
 
 ## Задача
 
@@ -42,7 +42,8 @@
 .
 ├── notebooks/
 │   ├── 01_training.ipynb   # чтение из S3, EDA, обучение и метрики (часть 2)
-│   └── 02_pipeline.ipynb   # sklearn Pipeline, сохранение и загрузка model.pkl (часть 3)
+│   ├── 02_pipeline.ipynb   # sklearn Pipeline, сохранение и загрузка model.pkl (часть 3)
+│   └── 03_mlflow.ipynb     # эксперименты в MLflow и их сравнение (ДЗ2, часть 1)
 ├── src/
 │   ├── data.py             # чтение csv из S3 через boto3, очистка, X/y
 │   ├── model.py            # сборка Pipeline, метрики, save/load model.pkl
@@ -50,6 +51,7 @@
 ├── api/
 │   └── app.py              # FastAPI сервис с POST /predict (часть 5)
 ├── models/                 # сюда сохраняется model.pkl, в гит не попадает
+├── mlflow.db, mlartifacts/ # локальные запуски MLflow, появляются после 03_mlflow, в гит не попадают
 ├── Dockerfile.train        # образ для обучения
 ├── Dockerfile.api          # образ для API
 ├── compose.yaml            # сервисы train и api, общий volume для модели
@@ -105,6 +107,7 @@ jupyter notebook
 ```bash
 jupyter nbconvert --to notebook --execute --inplace notebooks/01_training.ipynb
 jupyter nbconvert --to notebook --execute --inplace notebooks/02_pipeline.ipynb
+jupyter nbconvert --to notebook --execute --inplace notebooks/03_mlflow.ipynb
 ```
 
 `02_pipeline.ipynb` сохраняет обученный Pipeline в `models/model.pkl`. Внутри пайплайна вся предобработка (`ColumnTransformer`) и модель, так что для предсказания достаточно загрузить файл и вызвать `predict` на таблице с исходными колонками:
@@ -189,6 +192,26 @@ API можно запустить и без Docker, если `models/model.pkl` 
 uvicorn api.app:app --reload
 ```
 
+### Эксперименты в MLflow
+
+`notebooks/03_mlflow.ipynb` обучает Pipeline с разными гиперпараметрами и записывает каждый запуск в MLflow: параметры, метрики на тесте (и MAE на train), картинку с предсказаниями и сам обученный Pipeline как артефакт. В конце ноутбука запуски сравниваются через `mlflow.search_runs()`, а модель лучшего запуска загружается обратно из MLflow и проверяется.
+
+MLflow используется просто как библиотека, отдельный сервер не нужен. Для запуска нужны только те же переменные для S3, что и для остальных ноутбуков:
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace notebooks/03_mlflow.ipynb
+```
+
+Запуски сохраняются в `mlflow.db` (sqlite) в корне проекта, модели и картинки в папку `mlartifacts/`, и то и другое в `.gitignore`. Если запустить ноутбук ещё раз, добавятся новые запуски, старые останутся в истории, а в таблицу сравнения в ноутбуке попадут только последние.
+
+При желании запуски можно посмотреть в интерфейсе MLflow (для задания это не обязательно). Из корня проекта:
+
+```bash
+mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+и открыть http://127.0.0.1:5000.
+
 ## Результаты
 
 Лучшая модель из `01_training.ipynb` - HistGradientBoostingRegressor, обученный на `log1p(price)`, она и сохраняется в `model.pkl`. На тестовой выборке (20%):
@@ -199,3 +222,15 @@ uvicorn api.app:app --reload
 | Ridge | 67.9 | 110.1 | 0.56 |
 | RandomForest | 62.9 | 101.7 | 0.63 |
 | HistGradientBoosting | 61.0 | 98.9 | 0.65 |
+
+Сравнение запусков из `03_mlflow.ipynb` (HistGradientBoosting с разными параметрами, тот же test):
+
+| запуск | что менялось | MAE | RMSE | R2 | MAE на train |
+|---|---|---|---|---|---|
+| `hgb_default` | параметры по умолчанию | 61.04 | 98.86 | 0.646 | 48.31 |
+| `hgb_slow` | learning_rate 0.05, 300 итераций | 61.37 | 99.19 | 0.644 | 45.13 |
+| `hgb_small_trees` | 15 листьев, min_samples_leaf 40 | 61.78 | 100.59 | 0.634 | 54.52 |
+| `hgb_big_trees` | 63 листа, min_samples_leaf 10 | 61.99 | 99.91 | 0.639 | 38.99 |
+| `hgb_no_log` | без `log1p` таргета | 62.88 | 97.82 | 0.654 | 48.23 |
+
+По MAE лучшими остались параметры по умолчанию, поэтому `model.pkl` и обучение в Docker не менялись. `hgb_big_trees` заметно переобучается (на train 39, на test 62). Модель без логарифма лучше по RMSE, но хуже по MAE, разбор этого есть в выводах ноутбука.

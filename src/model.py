@@ -12,8 +12,11 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from src.data import CAT_FEATURES, NUM_FEATURES
 
 
-def build_pipeline(random_state=42, **model_params):
-    """Тот же пайплайн, что в 02_pipeline.ipynb. model_params уходят в HistGradientBoostingRegressor."""
+def build_pipeline(random_state=42, log_target=True, **model_params):
+    """Тот же пайплайн, что в 02_pipeline.ipynb. model_params уходят в HistGradientBoostingRegressor.
+
+    log_target=False нужен только для сравнения в 03_mlflow.ipynb: модель учится прямо на цене.
+    """
     numeric_transformer = Pipeline([
         ("imputer", SimpleImputer(strategy="median")),
         ("scaler", StandardScaler()),
@@ -28,12 +31,10 @@ def build_pipeline(random_state=42, **model_params):
         ("cat", categorical_transformer, CAT_FEATURES),
     ])
 
-    # учим на log1p(price), predict сразу возвращает цену в фунтах
-    model = TransformedTargetRegressor(
-        regressor=HistGradientBoostingRegressor(random_state=random_state, **model_params),
-        func=np.log1p,
-        inverse_func=np.expm1,
-    )
+    model = HistGradientBoostingRegressor(random_state=random_state, **model_params)
+    if log_target:
+        # учим на log1p(price), predict сразу возвращает цену в фунтах
+        model = TransformedTargetRegressor(regressor=model, func=np.log1p, inverse_func=np.expm1)
 
     return Pipeline([
         ("preprocessor", preprocessor),
