@@ -14,3 +14,7 @@ jupyter==1.1.1
 
 # эксперименты в 03_mlflow.ipynb
 mlflow==3.18.2
+
+# streamlit приложение app.py
+streamlit==1.68.0
+plotly==7.2.0
