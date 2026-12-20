@@ -115,8 +115,6 @@ def show_sample(df, name, bins, only_below_limit):
                      title="Предсказанная цена по типу жилья")
         fig.update_layout(xaxis_title="", yaxis_title="предсказанная цена, £", showlegend=False)
         right.plotly_chart(fig, key=f"box_{name}")
-    else:
-        right.dataframe(describe(pred).round(2).rename("значение"))
 
     left, right = st.columns(2)
     if "neighbourhood_cleansed" in df.columns:
