@@ -1,0 +1,23 @@
+# оформление дашборда app.py
+[theme]
+font = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+baseRadius = "0.6rem"
+showSidebarBorder = true
+
+[theme.light]
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f6f8"
+textColor = "#191919"
+borderColor = "#e4e6ea"
+
+[theme.dark]
+primaryColor = "#338ced"
+backgroundColor = "#111418"
+secondaryBackgroundColor = "#1b1f25"
+textColor = "#efefef"
+borderColor = "#2c3138"
+
+[browser]
+# не отправлять статистику использования в streamlit
+gatherUsageStats = false
