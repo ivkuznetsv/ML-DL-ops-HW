@@ -78,7 +78,7 @@ def test_predict_without_optional_fields(client):
     ("latitude", 48.8566),     # Париж, не Лондон
     ("longitude", 2.3522),
     ("accommodates", 0),
-    ("accommodates", "много"),
+    ("accommodates", "two"),     # строка вместо числа
     ("bedrooms", -1),
     ("minimum_nights", 0),
 ])
