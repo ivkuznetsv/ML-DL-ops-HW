@@ -50,6 +50,12 @@
 │   └── train.py            # скрипт обучения, его запускает Docker (часть 4)
 ├── api/
 │   └── app.py              # FastAPI сервис с POST /predict (часть 5)
+├── tests/                  # тесты pytest, без S3, Docker и полного обучения (ДЗ2, часть 2)
+│   ├── conftest.py         # маленький синтетический датасет и обученный на нём пайплайн
+│   ├── test_data.py        # s3 uri, чтение из S3 через mock, очистка данных
+│   ├── test_model.py       # преобразования, число предсказаний, save/load model.pkl
+│   ├── test_train.py       # src/train.py целиком, чтение из S3 подменено
+│   └── test_api.py         # POST /predict и /health через FastAPI TestClient
 ├── models/                 # сюда сохраняется model.pkl, в гит не попадает
 ├── mlflow.db, mlartifacts/ # локальные запуски MLflow, появляются после 03_mlflow, в гит не попадают
 ├── Dockerfile.train        # образ для обучения
@@ -58,6 +64,8 @@
 ├── requirements.txt        # всё для локальной работы
 ├── requirements-train.txt  # зависимости образа train
 ├── requirements-api.txt    # зависимости образа api
+├── requirements-test.txt   # для тестов: train + api + pytest
+├── pytest.ini              # настройки pytest
 ├── .env.example            # шаблон переменных окружения
 ├── .dockerignore
 ├── .gitignore
@@ -211,6 +219,32 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
 и открыть http://127.0.0.1:5000.
+
+### Тесты
+
+Тесты лежат в `tests/` и запускаются из корня проекта одной командой:
+
+```bash
+pytest
+```
+
+Для тестов не нужны ключи S3, Docker, запущенный API и `models/model.pkl`:
+- вместо настоящего датасета в `conftest.py` генерируется маленькая таблица (80 строк) с теми же колонками, пайплайн на ней учится за доли секунды
+- `boto3.client` подменяется на `MagicMock`, так что чтение из S3 проверяется без сети
+- API проверяется через FastAPI `TestClient`, модель для него сохраняется во временную папку
+
+Что проверяется:
+- `test_data.py` - разбор `s3://` URI, чтение csv из S3 по bucket/key и по URI (через mock), удаление выбросов и разделение на X и y
+- `test_model.py` - шаги пайплайна; что после `ColumnTransformer` нет пропусков и числовые признаки отмасштабированы; что медианы для пропусков считаются только по train; что предсказаний столько же, сколько строк; пропуски и новые категории; метрики; сохранение в pkl и загрузка с теми же предсказаниями
+- `test_train.py` - скрипт `src/train.py` целиком: чтение из S3 подменено, модель сохраняется по пути из `MODEL_PATH`
+- `test_api.py` - `POST /predict` (ответ совпадает с предсказанием модели, необязательные поля можно не передавать, неправильный запрос получает 422, ошибка модели даёт 500), `GET /health`, и что API не стартует без файла модели
+
+Если нужны только тесты, без ноутбуков и MLflow, хватит `requirements-test.txt`:
+
+```bash
+pip install -r requirements-test.txt
+pytest -v
+```
 
 ## Результаты
 

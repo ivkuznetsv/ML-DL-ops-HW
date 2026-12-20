@@ -4,6 +4,9 @@
 # зависимости для api (образ api)
 -r requirements-api.txt
 
+# pytest и httpx для тестов
+-r requirements-test.txt
+
 # для ноутбуков
 matplotlib==3.11.2
 seaborn==0.13.2

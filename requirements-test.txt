@@ -1,0 +1,8 @@
+# для тестов: то, что нужно коду в src/ и api/, плюс pytest
+# mlflow, jupyter и графики тестам не нужны, поэтому их здесь нет
+-r requirements-train.txt
+-r requirements-api.txt
+
+pytest==9.2.0
+# fastapi TestClient работает через httpx2 (со старым httpx starlette выдаёт DeprecationWarning)
+httpx2==2.18.1
