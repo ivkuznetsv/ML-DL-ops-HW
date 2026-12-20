@@ -1,5 +1,8 @@
-# зависимости для обучения (они же ставятся в docker образ)
+# зависимости для обучения (они же ставятся в docker образ train)
 -r requirements-train.txt
+
+# зависимости для api (образ api)
+-r requirements-api.txt
 
 # для ноутбуков
 matplotlib==3.11.2

@@ -47,12 +47,15 @@
 │   ├── data.py             # чтение csv из S3 через boto3, очистка, X/y
 │   ├── model.py            # сборка Pipeline, метрики, save/load model.pkl
 │   └── train.py            # скрипт обучения, его запускает Docker (часть 4)
-├── api/                    # FastAPI сервис с POST /predict (часть 5)
+├── api/
+│   └── app.py              # FastAPI сервис с POST /predict (часть 5)
 ├── models/                 # сюда сохраняется model.pkl, в гит не попадает
 ├── Dockerfile.train        # образ для обучения
-├── compose.yaml            # сервис train и volume для модели
-├── requirements.txt        # всё для локальной работы (ноутбуки + обучение)
-├── requirements-train.txt  # только то, что нужно для обучения, ставится в образ
+├── Dockerfile.api          # образ для API
+├── compose.yaml            # сервисы train и api, общий volume для модели
+├── requirements.txt        # всё для локальной работы
+├── requirements-train.txt  # зависимости образа train
+├── requirements-api.txt    # зависимости образа api
 ├── .env.example            # шаблон переменных окружения
 ├── .dockerignore
 ├── .gitignore
@@ -123,23 +126,68 @@ model.predict(X)  # X - DataFrame с колонками как в train.csv, б�
 python -m src.train
 ```
 
-### Обучение в Docker
+### Docker Compose: обучение и API
 
-Нужен Docker с Compose v2. Ключи передаются через `.env` (или через `export` в терминале): compose сам подставляет их в переменные окружения контейнера. В `compose.yaml` и в образе ключей нет, `.env` исключён через `.dockerignore`.
+Нужен Docker с Compose v2. Ключи передаются через `.env` (или через `export` в терминале), compose сам подставляет их в переменные окружения контейнера. В `compose.yaml` и в образах ключей нет, `.env` исключён через `.dockerignore`.
 
 ```bash
 cp .env.example .env   # и вписать ключи
-docker compose up --build train
+docker compose up --build
 ```
 
-Контейнер читает данные из S3, обучает модель, пишет метрики в лог, сохраняет `model.pkl` в volume `models` (подключён в `/app/models`) и завершается с кодом 0. Проверить статус и что модель на месте:
+Что происходит:
+1. сервис `train` читает данные из S3, обучает Pipeline, пишет метрики в лог, сохраняет `model.pkl` в volume `models` и завершается с кодом 0
+2. сервис `api` стартует только после этого (`depends_on` с `condition: service_completed_successfully`), подключает тот же volume (только на чтение) и при старте загружает из него готовую модель, без обучения
+3. API доступно на `http://localhost:8000`, документация Swagger на `http://localhost:8000/docs`
+
+Пример запроса:
 
 ```bash
-docker compose ps -a
-docker compose run --rm train ls -la /app/models
+curl -X POST http://localhost:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "latitude": 51.5136,
+    "longitude": -0.1365,
+    "accommodates": 2,
+    "bathrooms": 1,
+    "bedrooms": 1,
+    "beds": 1,
+    "minimum_nights": 2,
+    "neighbourhood_cleansed": "Westminster",
+    "property_type": "Entire rental unit",
+    "room_type": "Entire home/apt"
+  }'
 ```
 
-Пример запроса к API добавлю в части 5.
+Ответ:
+
+```json
+{"predicted_price": 251.81}
+```
+
+Поля запроса такие же, как колонки в `train.csv` (без `listing_id`, `snapshot_date` и `price`):
+- обязательные: `latitude`, `longitude` (должны быть в районе Лондона), `accommodates`, `neighbourhood_cleansed`, `property_type`, `room_type`
+- `room_type` - одно из `Entire home/apt`, `Private room`, `Shared room`, `Hotel room`
+- `bathrooms`, `bedrooms`, `beds`, `minimum_nights` можно не передавать, пропуски заполнит пайплайн
+- если поле неправильное (например координаты не в Лондоне), API вернёт 422 с описанием ошибки
+
+Ещё есть `GET /health`, он просто отвечает `{"status": "ok"}`.
+
+Полезные команды:
+
+```bash
+docker compose ps -a                              # train: Exited (0), api: running
+docker compose logs train                         # метрики обучения
+docker compose run --rm train ls -la /app/models  # model.pkl в volume
+docker compose down                               # остановить (volume с моделью остаётся)
+docker compose down -v                            # остановить и удалить volume
+```
+
+API можно запустить и без Docker, если `models/model.pkl` уже есть (после `02_pipeline.ipynb` или `python -m src.train`):
+
+```bash
+uvicorn api.app:app --reload
+```
 
 ## Результаты
 
