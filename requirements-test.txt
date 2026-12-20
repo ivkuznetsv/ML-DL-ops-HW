@@ -4,5 +4,5 @@
 -r requirements-api.txt
 
 pytest==9.2.0
-# fastapi TestClient работает через httpx
-httpx==0.29.0
+# fastapi TestClient работает через httpx2 (со старым httpx starlette выдаёт DeprecationWarning)
+httpx2==2.18.1
